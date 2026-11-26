@@ -1,0 +1,17 @@
+{
+  "name": "스트레스 펀치",
+  "short_name": "스트레스펀치",
+  "description": "사진 속 얼굴을 캐릭터에 붙이고 마음껏 두들기는 스트레스 해소 게임",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#17121c",
+  "theme_color": "#17121c",
+  "icons": [
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
