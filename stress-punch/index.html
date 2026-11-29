@@ -682,7 +682,7 @@ function impact(x, y, tool, dir) {
   updateHud();
   if (gauge >= 100 && !doneShown) {
     doneShown = true;
-    setTimeout(() => { $('#doneHits').textContent = hits; $('#doneCombo').textContent = maxCombo; $('#done').hidden = false; $('#btnMore').focus(); }, 650);
+    setTimeout(() => { if (!doneShown) return; /* healed meanwhile */ $('#doneHits').textContent = hits; $('#doneCombo').textContent = maxCombo; $('#done').hidden = false; $('#btnMore').focus(); }, 650);
   }
 }
 

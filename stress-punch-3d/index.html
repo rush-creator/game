@@ -972,7 +972,7 @@ function updateDrips() {
 }
 function clearMarks() {
   facePaint.reset(); headPaint.reset(); torsoPaint.reset();
-  drips.length = 0; parts.length = 0;
+  drips.length = 0; parts.length = 0; pending.length = 0; // scheduled bruise ageing must not repaint a healed face
   bumps.forEach(b => { headG.remove(b); hitList.splice(hitList.indexOf(b), 1); }); bumps.length = 0;
   stainReset();
 }
@@ -1032,8 +1032,10 @@ function palmModel() {
 function panModel() {
   const g = new THREE.Group(); g.add(fistModel());
   const h = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.016, 0.24, 10), blackFP); h.position.y = 0.12; g.add(h);
-  const pan = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.115, 0.03, 32), std(0x2b2b30, { metalness: 0.7, roughness: 0.35 })); pan.rotation.x = Math.PI / 2; pan.position.y = 0.36; g.add(pan);
-  const inner = new THREE.Mesh(new THREE.CircleGeometry(0.112, 32), std(0x6b6e74, { metalness: 0.8, roughness: 0.25 })); inner.position.set(0, 0.36, -0.0155); inner.rotation.y = Math.PI; g.add(inner);
+  // wide rim (+Z) is the cooking side, narrow base (-Z) is the bottom that lands the blow
+  const pan = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.115, 0.03, 32), std(0xb9bcc3, { metalness: 0.8, roughness: 0.28 })); pan.rotation.x = Math.PI / 2; pan.position.y = 0.36; g.add(pan);
+  const inner = new THREE.Mesh(new THREE.CircleGeometry(0.119, 40), std(0x1d1e22, { metalness: 0.25, roughness: 0.32 })); inner.position.set(0, 0.36, 0.0156); g.add(inner);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.124, 0.006, 8, 40), std(0xd4d7dc, { metalness: 0.85, roughness: 0.25 })); rim.position.set(0, 0.36, 0.0156); g.add(rim);
   return g;
 }
 function hammerModel() {
@@ -1083,7 +1085,7 @@ function qTool(yDir, faceDir, out) { // local +Y along the tool, local +Z is the
 }
 function restQ(kind, side, out) {
   const s = side === 'R' ? 1 : -1;
-  if (kind === 'swing') return qTool(V(-0.35 * s, 0.9, -0.3), V(-0.3 * s, -0.1, -1), out);
+  if (kind === 'swing') return qTool(V(0.3 * s, 0.9, -0.28), TOOLS[toolIdx].id === 'pan' ? V(-0.25 * s, 0.2, 1) : V(-0.3 * s, -0.1, -1), out);
   if (kind === 'slap') return qLook(V(-0.25 * s, 0.25, -1), V(0.15 * s, 1, 0), out);
   return qLook(V(-0.08 * s, 0.12, -1), V(0, 1, 0), out);
 }
@@ -1141,7 +1143,7 @@ function swingPose(hand, sw) {
   else return false;
   // orientation for this phase
   if (sw.kind === 'swing') {
-    if (t < t3 + D.b * 0.4 && A) qTool(A.clone().sub(P), sw.travel, _q);
+    if (t < t3 + D.b * 0.4 && A) qTool(A.clone().sub(P), sw.tool.id === 'pan' ? sw.travel.clone().negate() : sw.travel, _q);
     else restQ('swing', hand.side, _q);
     hand.q.slerp(_q, t < t1 ? 0.5 : 0.85);
   } else if (sw.kind === 'slap') {
@@ -1167,7 +1169,7 @@ function updateHands(dt) {
     if (h.sw) { h.sw.t += dt; if (!swingPose(h, h.sw)) h.sw = null; }
     if (!h.sw) {
       const bob = Math.sin(now * 2.2 + (side === 'L' ? 1.4 : 0)) * 0.006;
-      h.pos.lerp(_v3.copy(REST[side]).add(V(0, bob, 0)), Math.min(1, dt * 10));
+      h.pos.lerp(_v3.copy(REST[side]).add(V(kind === 'swing' ? 0.05 : 0, bob - (kind === 'swing' ? 0.03 : 0), 0)), Math.min(1, dt * 10));
       restQ(kind, side, _q2); h.q.slerp(_q2, Math.min(1, dt * 10));
     }
     h.g.position.copy(h.pos); h.g.quaternion.copy(h.q);
@@ -1179,7 +1181,6 @@ function updateHands(dt) {
       const dir = sh.clone().sub(wristP).normalize();
       h.arm.position.copy(mid).addScaledVector(dir, 0.06); h.arm.scale.set(1, Math.max(0.05, len - 0.12), 1); h.arm.quaternion.setFromUnitVectors(_y, dir);
       h.wrist.position.copy(wristP).addScaledVector(dir, 0.06); h.wrist.scale.set(1, 0.14, 1); h.wrist.quaternion.setFromUnitVectors(_y, dir);
-      h.arm.material = kind === 'punch' && tool.id === 'fist' ? skinFP : sleeveFP;
     }
   });
 }
@@ -1453,7 +1454,7 @@ function impact(hit, tool, d, power, travelW) {
   if (gauge >= 100 && !doneShown) {
     doneShown = true; koTarget = 1;
     bubble = { txt: '항복! 항복!', t0: now + 0.3 };
-    setTimeout(() => { $('#doneHits').textContent = hits; $('#doneCombo').textContent = maxCombo; $('#done').hidden = false; $('#btnMore').focus(); }, 1200);
+    setTimeout(() => { if (!doneShown) return; /* healed meanwhile */ $('#doneHits').textContent = hits; $('#doneCombo').textContent = maxCombo; $('#done').hidden = false; $('#btnMore').focus(); }, 1200);
   }
 }
 
