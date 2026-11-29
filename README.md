@@ -7,6 +7,7 @@
 | 섹션 | 게임 | 주소 |
 |------|------|------|
 | [`stress-punch/`](stress-punch/) | **스트레스 펀치**: 사진 속 얼굴을 캐릭터에 붙이고 손이나 도구로 두들기는 스트레스 해소 게임 | `https://rush-creator.github.io/game/stress-punch/` |
+| [`stress-punch-3d/`](stress-punch-3d/) | **스트레스 펀치 3D**: 1인칭으로 주먹·싸대기·도구를 휘둘러 때리는 3D 버전, 배경 5종 | `https://rush-creator.github.io/game/stress-punch-3d/` |
 
 맨 위의 `index.html`은 게임 목록을 보여 주는 첫 화면입니다.
 
@@ -16,11 +17,17 @@
 game/
 ├── index.html          게임 목록 첫 화면
 ├── .nojekyll           GitHub Pages가 파일을 그대로 내보내게 하는 표시
-└── stress-punch/       스트레스 펀치 (웹앱으로 설치 가능)
+├── stress-punch/       스트레스 펀치 (웹앱으로 설치 가능)
+│   ├── index.html
+│   ├── manifest.webmanifest
+│   ├── sw.js
+│   └── icon-*.png
+└── stress-punch-3d/    스트레스 펀치 3D (웹앱으로 설치 가능)
     ├── index.html
     ├── manifest.webmanifest
     ├── sw.js
-    └── icon-*.png
+    ├── icon-*.png
+    └── vendor/         Three.js (3D 그래픽 라이브러리, MIT 라이선스)
 ```
 
 ## GitHub Pages로 배포하기
