@@ -25,6 +25,7 @@
 | `manifest.webmanifest` | 웹앱 이름, 아이콘, 시작 주소 (`start_url`, `scope` 모두 `./`) |
 | `sw.js` | 오프라인 실행용 서비스워커 (`./sw.js`, 범위 `./`) |
 | `icon-192.png`, `icon-512.png`, `icon-maskable-512.png` | 앱 아이콘 |
+| `og-image.jpg` | 카톡 등에 링크를 보낼 때 뜨는 미리보기 이미지 (1200×630) |
 
 모든 경로가 `./`로 시작하는 상대 경로라서 `https://rush-creator.github.io/game/stress-punch/` 같은 하위 주소에서도 그대로 동작합니다.
 배포 방법은 저장소 맨 위의 [README](../README.md)를 보세요.
