@@ -256,6 +256,13 @@ h2{font-size:30px}
       </div>
     </div>
     <div class="stack">
+      <div class="field-label" id="genderLabel">캐릭터</div>
+      <div class="chips" role="radiogroup" aria-labelledby="genderLabel" id="genders">
+        <button class="chip" role="radio" data-gender="m" aria-checked="true">남자</button>
+        <button class="chip" role="radio" data-gender="f" aria-checked="false">여자</button>
+      </div>
+    </div>
+    <div class="stack">
       <div class="field-label" id="outfitLabel">옷 고르기</div>
       <div class="chips" role="radiogroup" aria-labelledby="outfitLabel" id="outfits">
         <button class="chip" role="radio" data-outfit="suit" aria-checked="true">정장</button>
@@ -359,6 +366,7 @@ const store = {
 let soundOn = store.get('sound', true);
 let bloodOn = store.get('blood', true);
 let outfit = store.get('outfit', 'suit');
+let gender = store.get('gender', 'm'); // 'm' or 'f': body style and default doll face
 
 /* ---------------- tools ---------------- */
 const TOOLS = [
@@ -495,7 +503,40 @@ function makeDefaultFace() {
   return c;
 }
 const defaultFace = makeDefaultFace();
-let headImg = defaultFace;
+function makeDefaultFaceF() {
+  const c = document.createElement('canvas'); c.width = 360; c.height = 420;
+  const g = c.getContext('2d'), HAIR = '#3a2218';
+  g.fillStyle = SKIN; g.fillRect(0, 0, 360, 420);
+  g.fillStyle = '#ec9d86'; g.globalAlpha = .5;
+  g.beginPath(); g.ellipse(86, 285, 34, 22, 0, 0, 7); g.ellipse(274, 285, 34, 22, 0, 0, 7); g.fill(); g.globalAlpha = 1;
+  // hair: crown, side curtains and a swept fringe
+  g.fillStyle = HAIR;
+  g.beginPath(); g.ellipse(180, 36, 220, 130, 0, 0, 7); g.fill();
+  g.beginPath(); g.moveTo(0, 40); g.quadraticCurveTo(14, 250, 0, 420); g.lineTo(46, 420); g.quadraticCurveTo(34, 240, 78, 110); g.closePath(); g.fill();
+  g.beginPath(); g.moveTo(360, 40); g.quadraticCurveTo(346, 250, 360, 420); g.lineTo(314, 420); g.quadraticCurveTo(326, 240, 282, 110); g.closePath(); g.fill();
+  g.beginPath(); g.moveTo(52, 120); g.quadraticCurveTo(150, 215, 300, 128); g.quadraticCurveTo(250, 70, 130, 66); g.closePath(); g.fill();
+  // arched, slightly stern brows
+  g.strokeStyle = HAIR; g.lineCap = 'round'; g.lineWidth = 9;
+  g.beginPath(); g.moveTo(90, 186); g.quadraticCurveTo(118, 168, 152, 184); g.moveTo(270, 186); g.quadraticCurveTo(242, 168, 208, 184); g.stroke();
+  // eyes with liner and lashes
+  g.fillStyle = '#fff'; g.beginPath(); g.ellipse(124, 226, 30, 18, 0, 0, 7); g.ellipse(236, 226, 30, 18, 0, 0, 7); g.fill();
+  g.fillStyle = '#4a2c1e'; g.beginPath(); g.arc(128, 228, 13, 0, 7); g.arc(232, 228, 13, 0, 7); g.fill();
+  g.fillStyle = '#140d0a'; g.beginPath(); g.arc(128, 228, 6, 0, 7); g.arc(232, 228, 6, 0, 7); g.fill();
+  g.fillStyle = '#fff'; g.beginPath(); g.arc(133, 223, 3.5, 0, 7); g.arc(237, 223, 3.5, 0, 7); g.fill();
+  g.strokeStyle = '#140d0a'; g.lineWidth = 6;
+  g.beginPath(); g.ellipse(124, 226, 31, 19, 0, Math.PI * 1.05, Math.PI * 1.98); g.stroke();
+  g.beginPath(); g.ellipse(236, 226, 31, 19, 0, Math.PI * 1.02, Math.PI * 1.95); g.stroke();
+  g.lineWidth = 4;
+  g.beginPath(); g.moveTo(152, 216); g.lineTo(164, 205); g.moveTo(144, 210); g.lineTo(152, 198); g.moveTo(208, 216); g.lineTo(196, 205); g.moveTo(216, 210); g.lineTo(208, 198); g.stroke();
+  // nose and red lipstick with a smirk
+  g.strokeStyle = '#b8806a'; g.lineWidth = 5; g.beginPath(); g.moveTo(182, 248); g.lineTo(174, 290); g.lineTo(188, 293); g.stroke();
+  g.fillStyle = '#c8283e';
+  g.beginPath(); g.moveTo(138, 330); g.quadraticCurveTo(160, 316, 180, 324); g.quadraticCurveTo(204, 312, 228, 322); g.quadraticCurveTo(196, 356, 138, 330); g.fill();
+  g.strokeStyle = '#8e1426'; g.lineWidth = 3; g.beginPath(); g.moveTo(140, 330); g.quadraticCurveTo(186, 334, 226, 322); g.stroke();
+  return c;
+}
+const defaultFaceF = makeDefaultFaceF();
+let headImg = gender === 'f' ? defaultFaceF : defaultFace;
 
 /* ---------------- outfits ---------------- */
 const OUTFITS = {
@@ -873,6 +914,8 @@ let faceSrc = null;
 const facePaint = makePaint(512, 512, 1750, (g, w, h) => {
   g.fillStyle = SKIN; g.fillRect(0, 0, w, h);
   if (!faceSrc) return;
+  // the doll faces are drawn edge to edge for the head: no feathering (it greyed out their hair)
+  if (faceSrc === defaultFace || faceSrc === defaultFaceF) { g.drawImage(faceSrc, 0, 0, w, h); return; }
   const t = document.createElement('canvas'); t.width = w; t.height = h;
   const tg = t.getContext('2d');
   tg.drawImage(faceSrc, 0, 0, w, h);
@@ -888,7 +931,8 @@ function drawTorsoBase(g, w, h) {
   g.fillStyle = o.top; g.fillRect(0, 0, w, h);
   if (o.detail === 'suit') {
     g.fillStyle = '#f4f1ec'; g.beginPath(); g.moveTo(cx - 60, h * 0.1); g.lineTo(cx + 60, h * 0.1); g.lineTo(cx, h * 0.44); g.closePath(); g.fill();
-    g.fillStyle = '#c4243b'; g.beginPath(); g.moveTo(cx - 11, h * 0.11); g.lineTo(cx + 11, h * 0.11); g.lineTo(cx + 17, h * 0.4); g.lineTo(cx, h * 0.48); g.lineTo(cx - 17, h * 0.4); g.closePath(); g.fill();
+    if (gender !== 'f') { g.fillStyle = '#c4243b'; g.beginPath(); g.moveTo(cx - 11, h * 0.11); g.lineTo(cx + 11, h * 0.11); g.lineTo(cx + 17, h * 0.4); g.lineTo(cx, h * 0.48); g.lineTo(cx - 17, h * 0.4); g.closePath(); g.fill(); }
+    else { g.fillStyle = '#e8b931'; g.beginPath(); g.arc(cx + 82, h * 0.25, 10, 0, 7); g.fill(); g.strokeStyle = 'rgba(0,0,0,.25)'; g.lineWidth = 2; g.stroke(); }
     g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 5; g.beginPath(); g.moveTo(cx - 60, h * 0.1); g.lineTo(cx - 14, h * 0.52); g.moveTo(cx + 60, h * 0.1); g.lineTo(cx + 14, h * 0.52); g.stroke();
     g.fillStyle = '#e8e2d8'; [0.58, 0.68].forEach(t => { g.beginPath(); g.arc(cx, h * t, 6, 0, 7); g.fill(); });
   } else if (o.detail === 'tee') {
@@ -912,6 +956,7 @@ const headG = new THREE.Group(); headG.position.y = 0.1; neckG.add(headG);
 const skinMat = std(SKIN, { roughness: 0.55 });
 const sleeveMat = std(0x333333, { roughness: 0.75 }), foreMat = std(0x333333, { roughness: 0.75 });
 const pantsMat = std(0x333333, { roughness: 0.8 }), shoeMat = std(0x111111, { roughness: 0.5 });
+const legMat = std(0x333333, { roughness: 0.6 }), hairMat = std(0x3a2218, { roughness: 0.7 });
 const flashables = [];
 
 const torso = addMesh(spineG, new THREE.CapsuleGeometry(0.16, 0.22, 8, 32), std(0xffffff, { map: torsoPaint.tex, roughness: 0.75 }), 'torso');
@@ -926,6 +971,11 @@ const faceMat = std(0xffffff, { map: facePaint.tex, roughness: 0.5, polygonOffse
 const face = addMesh(headG, new THREE.SphereGeometry(0.1512, 48, 40, Math.PI / 2 - PH / 2, PH, Math.PI / 2 - TH / 2 + 0.05, TH), faceMat, 'face');
 face.scale.copy(HEAD_SCALE); face.position.y = 0.15; face.userData.paint = facePaint;
 [-1, 1].forEach(s => { const e = addMesh(headG, new THREE.SphereGeometry(0.035, 16, 12), skinMat, 'head'); e.scale.set(0.5, 1, 0.8); e.position.set(s * 0.138, 0.15, -0.005); });
+const hairG = new THREE.Group(); headG.add(hairG); hairG.visible = false;
+{ const hb = addMesh(hairG, new THREE.SphereGeometry(0.15, 32, 24), hairMat, 'head'); hb.scale.set(1.02, 1.15, 1.04); hb.position.set(0, 0.165, -0.02);
+  const hl = addMesh(hairG, new THREE.CapsuleGeometry(0.13, 0.16, 8, 20), hairMat, 'head'); hl.scale.set(1.12, 1, 0.55); hl.position.set(0, 0.03, -0.075); }
+const hairM = new THREE.Group(); headG.add(hairM); hairM.visible = false; // short hair for the men's doll
+{ const hc = addMesh(hairM, new THREE.SphereGeometry(0.153, 40, 20, 0, Math.PI * 2, 0, 1.05), std(0x2b1d18, { roughness: 0.75 }), 'head'); hc.scale.copy(HEAD_SCALE); hc.position.y = 0.155; }
 flashables.push(face.material, head.material);
 
 const gloveMatO = std(0x1d1b22, { roughness: 0.35 });
@@ -940,19 +990,24 @@ function makeArmO(s) {
 const armsO = [makeArmO(-1), makeArmO(1)];
 const pelvis = addMesh(hipsG, new THREE.CapsuleGeometry(0.15, 0.06, 6, 20), pantsMat, 'hips'); pelvis.scale.set(1.3, 1, 0.85);
 [-1, 1].forEach(s => {
-  addMesh(hipsG, new THREE.CapsuleGeometry(0.075, 0.34, 6, 16), pantsMat, 'leg').position.set(s * 0.1, -0.25, 0);
-  addMesh(hipsG, new THREE.CapsuleGeometry(0.06, 0.36, 6, 16), pantsMat, 'leg').position.set(s * 0.11, -0.66, 0);
+  addMesh(hipsG, new THREE.CapsuleGeometry(0.075, 0.34, 6, 16), legMat, 'leg').position.set(s * 0.1, -0.25, 0);
+  addMesh(hipsG, new THREE.CapsuleGeometry(0.06, 0.36, 6, 16), legMat, 'leg').position.set(s * 0.11, -0.66, 0);
   addMesh(hipsG, new THREE.BoxGeometry(0.11, 0.08, 0.24), shoeMat, 'leg').position.set(s * 0.12, -0.86, 0.04);
 });
+const skirt = addMesh(hipsG, new THREE.CylinderGeometry(0.2, 0.27, 0.44, 32), pantsMat, 'hips'); skirt.scale.z = 0.78; skirt.position.y = -0.18; skirt.visible = false;
 const hitList = [];
 opp.traverse(n => { if (n.isMesh && n.userData.part) hitList.push(n); });
 
-let builtOutfit = null;
+let builtOutfit = null, builtGender = null;
 function applyOutfit() {
-  const o = OUTFITS[outfit] || OUTFITS.suit;
-  sleeveMat.color.set(o.sleeve); foreMat.color.set(o.fore); pantsMat.color.set(o.pants); shoeMat.color.set(o.shoe);
+  const o = OUTFITS[outfit] || OUTFITS.suit, skirtOn = gender === 'f' && o.detail === 'suit';
+  sleeveMat.color.set(o.sleeve); foreMat.color.set(o.fore); pantsMat.color.set(o.pants);
+  shoeMat.color.set(skirtOn ? 0x15121a : o.shoe);
+  legMat.color.set(skirtOn ? 0xd9a888 : o.pants);
+  skirt.visible = skirtOn;
+  torso.scale.x = gender === 'f' ? 1.26 : 1.38;
   torsoPaint.drawBase(); torsoPaint.reset();
-  builtOutfit = outfit;
+  builtOutfit = outfit; builtGender = gender;
 }
 function applyFace() { faceSrc = headImg; facePaint.drawBase(); facePaint.reset(); }
 
@@ -1373,9 +1428,10 @@ const raycaster = new THREE.Raycaster(), _ndc = new THREE.Vector2();
 function raycastAt(x, y) {
   _ndc.set((x / W) * 2 - 1, -(y / H) * 2 + 1);
   raycaster.setFromCamera(_ndc, camera);
-  const r = raycaster.intersectObjects(hitList, false);
-  return r.length ? r[0] : null;
+  return firstShown(raycaster.intersectObjects(hitList, false));
 }
+function shown(o) { for (let n = o; n; n = n.parent) if (!n.visible) return false; return true; }
+function firstShown(list) { for (const r of list) if (shown(r.object)) return r; return null; }
 function rayPoint(x, y, dist) {
   _ndc.set((x / W) * 2 - 1, -(y / H) * 2 + 1);
   raycaster.setFromCamera(_ndc, camera);
@@ -1438,8 +1494,7 @@ function raycastLock(lock) {
   if (!lock || !lock.obj.parent) return null;
   const target = lock.obj.localToWorld(lock.local.clone());
   raycaster.set(camera.position, target.sub(camera.position).normalize());
-  const r = raycaster.intersectObjects(hitList, false);
-  return r.length ? r[0] : null;
+  return firstShown(raycaster.intersectObjects(hitList, false));
 }
 let queuedSwing = null;
 function fireQueued() {
@@ -1632,6 +1687,13 @@ document.querySelectorAll('.share-btn').forEach(b => b.addEventListener('click',
 function syncOutfits() { document.querySelectorAll('#outfits .chip').forEach(c => c.setAttribute('aria-checked', c.dataset.outfit === outfit ? 'true' : 'false')); }
 syncOutfits();
 document.querySelectorAll('#outfits .chip').forEach(c => c.addEventListener('click', () => { outfit = c.dataset.outfit; store.set('outfit', outfit); syncOutfits(); }));
+function syncGenders() { document.querySelectorAll('#genders .chip').forEach(c => c.setAttribute('aria-checked', c.dataset.gender === gender ? 'true' : 'false')); }
+syncGenders();
+document.querySelectorAll('#genders .chip').forEach(c => c.addEventListener('click', () => {
+  gender = c.dataset.gender; store.set('gender', gender); syncGenders();
+  // swap the doll face too, but never replace an uploaded photo
+  if (headImg === defaultFace || headImg === defaultFaceF) headImg = gender === 'f' ? defaultFaceF : defaultFace;
+}));
 
 function startGame() {
   $('#intro').hidden = true; $('#crop').hidden = true;
@@ -1639,7 +1701,7 @@ function startGame() {
   lastTauntAt = now; showHint();
   bubble = { txt: pick(['덤벼!', '때려 보시지?', '어디 한번 해 봐']), t0: now };
 }
-$('#btnDefault').addEventListener('click', () => { headImg = defaultFace; startGame(); });
+$('#btnDefault').addEventListener('click', () => { headImg = gender === 'f' ? defaultFaceF : defaultFace; startGame(); });
 
 /* ---------------- photo crop ---------------- */
 const cropCv = $('#cropCv'), cc = cropCv.getContext('2d');
@@ -1871,7 +1933,8 @@ function frame(ts) {
   now += dt;
   for (let i = pending.length - 1; i >= 0; i--) if (pending[i].at <= now) { const p = pending[i]; pending.splice(i, 1); p.fn(); }
   if (headImg !== faceSrc) applyFace();
-  if (outfit !== builtOutfit) applyOutfit();
+  if (outfit !== builtOutfit || gender !== builtGender) applyOutfit();
+  hairG.visible = headImg === defaultFaceF; hairM.visible = headImg === defaultFace;
   if (bgId !== builtBg) buildBackground(bgId);
   for (let i = 0; i < 2; i++) { stepSpring(sp.head, dt / 2); stepSpring(sp.hpos, dt / 2); stepSpring(sp.spine, dt / 2); stepSpring(sp.root, dt / 2); }
   koAmt += (koTarget - koAmt) * Math.min(1, dt * 2.5);
