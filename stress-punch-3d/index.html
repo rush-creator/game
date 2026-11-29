@@ -1034,7 +1034,17 @@ function panModel() {
   const h = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.016, 0.24, 10), blackFP); h.position.y = 0.12; g.add(h);
   // wide rim (+Z) is the cooking side, narrow base (-Z) is the bottom that lands the blow
   const pan = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.115, 0.03, 32), std(0xb9bcc3, { metalness: 0.8, roughness: 0.28 })); pan.rotation.x = Math.PI / 2; pan.position.y = 0.36; g.add(pan);
-  const inner = new THREE.Mesh(new THREE.CircleGeometry(0.119, 40), std(0x1d1e22, { metalness: 0.25, roughness: 0.32 })); inner.position.set(0, 0.36, 0.0156); g.add(inner);
+  const panTex = canvasTex(256, 256, (c, w) => {
+    const gr = c.createRadialGradient(w / 2, w / 2, 10, w / 2, w / 2, w / 2); gr.addColorStop(0, '#1c1d21'); gr.addColorStop(0.85, '#0d0e10'); gr.addColorStop(1, '#2c2d31');
+    c.fillStyle = gr; c.fillRect(0, 0, w, w);
+    c.strokeStyle = 'rgba(255,255,255,.05)'; c.lineWidth = 2; for (let r = 18; r < w / 2; r += 14) { c.beginPath(); c.arc(w / 2, w / 2, r, 0, 7); c.stroke(); }
+    // a fried egg, like the tool icon
+    c.fillStyle = '#fbf8ef'; c.beginPath(); c.ellipse(w * 0.46, w * 0.52, 62, 52, 0.4, 0, 7); c.ellipse(w * 0.56, w * 0.45, 40, 34, 0, 0, 7); c.fill();
+    const y = c.createRadialGradient(w * 0.47, w * 0.48, 4, w * 0.5, w * 0.5, 24); y.addColorStop(0, '#ffd34d'); y.addColorStop(1, '#f39a12');
+    c.fillStyle = y; c.beginPath(); c.arc(w * 0.5, w * 0.5, 24, 0, 7); c.fill();
+    c.fillStyle = 'rgba(255,255,255,.7)'; c.beginPath(); c.ellipse(w * 0.47, w * 0.46, 7, 4, -0.6, 0, 7); c.fill();
+  });
+  const inner = new THREE.Mesh(new THREE.CircleGeometry(0.119, 40), std(0xffffff, { map: panTex, metalness: 0, roughness: 0.75 })); inner.position.set(0, 0.36, 0.0156); g.add(inner);
   const rim = new THREE.Mesh(new THREE.TorusGeometry(0.124, 0.006, 8, 40), std(0xd4d7dc, { metalness: 0.85, roughness: 0.25 })); rim.position.set(0, 0.36, 0.0156); g.add(rim);
   return g;
 }
@@ -1103,7 +1113,7 @@ const DUR = {
   swing: { w: 0.09, s: 0.085, f: 0.14, b: 0.26 },
   throw: { w: 0.08, s: 0.07, f: 0.08, b: 0.2 }
 };
-function startSwing(tool, side, T, d, power, sx, sy) {
+function startSwing(tool, side, T, d, power, sx, sy, lock) {
   const kind = KIND[tool.id], hand = hands[side], s = side === 'R' ? 1 : -1;
   const straight = !d;
   const travel = straight ? V(0, 0, -1) : V(d.x, d.y, -0.45).normalize();
@@ -1129,7 +1139,7 @@ function startSwing(tool, side, T, d, power, sx, sy) {
     Hs = REST[side].clone().add(V(0.02 * s, 0.08, 0.12));
     He = REST[side].clone().add(V(0, 0.04, -0.12));
   }
-  hand.sw = { tool, kind, side, T, d, straight, travel, lat, Hs, Hc, He, As, Ae, from: hand.pos.clone(), fromQ: hand.q.clone(), t: 0, dur: DUR[kind], power, sx, sy, fired: false };
+  hand.sw = { tool, kind, side, T, d, straight, travel, lat, Hs, Hc, He, As, Ae, from: hand.pos.clone(), fromQ: hand.q.clone(), t: 0, dur: DUR[kind], power, sx, sy, lock, fired: false };
 }
 const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion();
 function swingPose(hand, sw) {
@@ -1193,7 +1203,7 @@ function throwEgg(sw) {
   const hit = raycastAt(sw.sx, sw.sy);
   const to = hit ? hit.point.clone() : rayPoint(sw.sx, sw.sy, 1.4);
   const m = new THREE.Mesh(EGG_GEO, EGG_MAT); m.scale.set(0.028, 0.036, 0.028); m.position.copy(from); scene.add(m);
-  thrownEggs.push({ m, from, to, t: 0, dur: 0.24, sx: sw.sx, sy: sw.sy, d: sw.d, power: sw.power, travelW: sw.travel.clone().applyQuaternion(camera.quaternion) });
+  thrownEggs.push({ m, from, to, t: 0, dur: 0.24, sx: sw.sx, sy: sw.sy, lock: sw.lock, d: sw.d, power: sw.power, travelW: sw.travel.clone().applyQuaternion(camera.quaternion) });
 }
 function updateEggs(dt) {
   for (let i = thrownEggs.length - 1; i >= 0; i--) {
@@ -1201,7 +1211,7 @@ function updateEggs(dt) {
     e.m.position.lerpVectors(e.from, e.to, k); e.m.position.y += Math.sin(k * Math.PI) * 0.12; e.m.rotation.x += dt * 14;
     if (k >= 1) {
       scene.remove(e.m); thrownEggs.splice(i, 1);
-      const hit = raycastAt(e.sx, e.sy);
+      const hit = raycastAt(e.sx, e.sy) || raycastLock(e.lock);
       if (hit) impact(hit, TOOLS.find(t => t.id === 'egg'), e.d, e.power, e.travelW);
       else { play('egg', 0.7); emit(e.to, V(0, 1, 0), 10, 'yolk'); }
     }
@@ -1363,18 +1373,34 @@ function attack(x, y, d, power) {
     nextSide = side === 'R' ? 'L' : 'R';
   } else {
     const sw = hands.R.sw;
-    if (sw && sw.t < sw.dur.w + sw.dur.s) return; // still winding up: ignore the extra tap
+    // still winding up: remember this input and swing again right after the current blow lands
+    if (sw && sw.t < sw.dur.w + sw.dur.s) { queuedSwing = { x, y, d, power, toolIdx }; return; }
   }
   if (!d) {
     if (kind === 'slap') d = new THREE.Vector2(side === 'R' ? -1 : 1, 0.06);
     else if (kind === 'swing') d = new THREE.Vector2(-0.6, -0.8);
   }
   if (d && d.lengthSq) d = d.clone().normalize();
-  startSwing(tool, side, T, d, power, x, y);
+  const lock = hit ? { obj: hit.object, local: hit.object.worldToLocal(hit.point.clone()) } : null;
+  startSwing(tool, side, T, d, power, x, y, lock);
+}
+// The opponent may still be reeling from the last blow when this one lands: follow the aimed spot.
+function raycastLock(lock) {
+  if (!lock || !lock.obj.parent) return null;
+  const target = lock.obj.localToWorld(lock.local.clone());
+  raycaster.set(camera.position, target.sub(camera.position).normalize());
+  const r = raycaster.intersectObjects(hitList, false);
+  return r.length ? r[0] : null;
+}
+let queuedSwing = null;
+function fireQueued() {
+  const q = queuedSwing; queuedSwing = null;
+  if (q && q.toolIdx === toolIdx) attack(q.x, q.y, q.d, q.power);
 }
 function onContact(sw) {
+  if (sw.kind === 'swing' || sw.kind === 'throw') setTimeout(fireQueued, 0);
   if (sw.kind === 'throw') { throwEgg(sw); play('whoosh'); return; }
-  const hit = raycastAt(sw.sx, sw.sy);
+  const hit = raycastAt(sw.sx, sw.sy) || raycastLock(sw.lock);
   if (!hit) { play('whoosh'); return; }
   impact(hit, sw.tool, sw.d, sw.power, sw.travel.clone().applyQuaternion(camera.quaternion));
 }
